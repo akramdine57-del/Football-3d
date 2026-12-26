@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Football 3D Mobile</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08121b;color:#fff;font-family:system-ui,Arial;overflow:hidden}
+#game{position:fixed;inset:0}canvas{display:block}
+.panel{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(140deg,#07131eeF,#102c37eF);padding:18px}
+.card{width:min(540px,100%);max-height:94dvh;overflow:auto;background:#132637;border:1px solid #35536b;border-radius:22px;padding:22px;box-shadow:0 20px 70px #0009}
+h1{margin:0 0 4px;font-size:30px;letter-spacing:1px}.sub{color:#a9c0cf;font-size:13px;margin-bottom:18px}
+label{display:block;color:#c9d7e2;font-size:13px;margin:12px 0 6px}
+select,button{font:inherit;border-radius:12px;border:1px solid #49657b;padding:12px;background:#20394d;color:white;width:100%}
+button.primary{background:linear-gradient(100deg,#08a36d,#087e9a);border:0;font-weight:800;margin-top:16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.team{background:#1d3548;border:1px solid #456078;border-radius:14px;padding:12px;text-align:center}
+.team strong{display:block;font-size:15px}.flag{font-size:30px}
+#hud{display:none;position:absolute;top:10px;left:10px;right:10px;pointer-events:none;direction:ltr}
+.score{margin:auto;background:#07131dcc;border:1px solid #ffffff40;border-radius:14px;padding:8px 18px;width:max-content;text-align:center;font-weight:800}
+#clock{font-size:12px;color:#b8d5e5}
+#controls{display:none;position:absolute;bottom:16px;left:14px;right:14px;direction:ltr;align-items:end;justify-content:space-between;pointer-events:none}
+#stick{width:130px;height:130px;border-radius:50%;background:#ffffff20;border:2px solid #ffffff55;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:52px;height:52px;border-radius:50%;background:#e9f6ffcc;left:37px;top:37px}
+.actions{display:grid;grid-template-columns:repeat(2,68px);gap:9px;pointer-events:auto}
+.actions button{height:58px;border-radius:50%;background:#0b243bd9;border:2px solid #d4e9f7;font-size:12px;font-weight:800;padding:4px;touch-action:none}
+#pause{position:absolute;top:70px;right:12px;width:auto;display:none;pointer-events:auto}
+#hint{position:absolute;bottom:158px;left:0;right:0;text-align:center;color:#fff;text-shadow:0 2px 5px #000;font-size:12px;pointer-events:none}
+.small{font-size:11px;color:#9eb4c5;line-height:1.5}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="menu" class="panel"><div class="card">
+<h1>⚽ FOOTBALL 3D</h1><div class="sub">MOBILE EDITION · تجربة كرة قدم ثلاثية الأبعاد</div>
+<div class="teams"><div class="team"><div class="flag">🇩🇿</div><strong>منتخب الجزائر</strong><span class="small">Mahrez · Amoura</span></div><div class="team"><div class="flag">🇦🇷</div><strong>الأرجنتين</strong><span class="small">Messi · Álvarez</span></div></div>
+<label>فريقك</label><select id="home">
+<option value="Algeria">🇩🇿 الجزائر</option><option value="Argentina">🇦🇷 الأرجنتين</option><option value="Portugal">🇵🇹 البرتغال</option><option value="France">🇫🇷 فرنسا</option><option value="Brazil">🇧🇷 البرازيل</option><option value="Barcelona">🔵🔴 برشلونة</option><option value="Real Madrid">⚪ ريال مدريد</option>
+</select>
+<label>الفريق المنافس</label><select id="away">
+<option value="Argentina">🇦🇷 الأرجنتين</option><option value="France">🇫🇷 فرنسا</option><option value="Portugal">🇵🇹 البرتغال</option><option value="Brazil">🇧🇷 البرازيل</option><option value="Algeria">🇩🇿 الجزائر</option><option value="Real Madrid">⚪ ريال مدريد</option><option value="Barcelona">🔵🔴 برشلونة</option>
+</select>
+<div class="row"><div><label>مدة المباراة</label><select id="duration"><option value="180">3 دقائق</option><option value="300">5 دقائق</option><option value="600">10 دقائق</option></select></div><div><label>الملعب</label><select id="stadium"><option value="night">ملعب ليلي</option><option value="day">ملعب نهاري</option></select></div></div>
+<button class="primary" id="start">▶ ابدأ المباراة</button>
+<div class="small" style="margin-top:12px">نموذج تجريبي مستقل. أسماء اللاعبين مستوحاة من لاعبين معروفين؛ لا يحتوي على تراخيص FIFA أو وجوههم الأصلية.</div>
+</div></div>
+<div id="hud"><div class="score"><span id="hname">ALG</span> <span id="hs">0</span> — <span id="as">0</span> <span id="aname">ARG</span><div id="clock">00:00</div></div></div>
+<button id="pause">Ⅱ إيقاف</button>
+<div id="hint">حرّك عصا التحكم للتنقل، ثم مرّر أو سدّد</div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><div class="actions"><button id="pass">PASS<br>تمرير</button><button id="shoot">SHOOT<br>تسديد</button><button id="sprint">SPRINT<br>جري</button><button id="switch">SWITCH<br>تبديل</button></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const mount=document.getElementById('game');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b7d2);scene.fog=new THREE.Fog(0x91b7d2,45,100);
+const camera=new THREE.PerspectiveCamera(55,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x42634e,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.3);sun.position.set(-12,25,15);sun.castShadow=true;scene.add(sun);
+const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const grass=mat(0x247b43),stripe1=mat(0x2b894b),white=mat(0xffffff),dark=mat(0x17202a),skin=mat(0xc98e68),ballmat=mat(0xffffff,.35);
+function box(w,h,d,m,x,y,z){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+box(200,.5,200,mat(0x142d3c),0,-.6,0);
+const pitch=box(34,.12,52,grass,0,0,0);pitch.receiveShadow=true;
+for(let i=0;i<10;i++)box(3.4,.015,52,i%2?stripe1:grass,-15.3+i*3.4,.07,0);
+function line(x1,z1,x2,z2){let dx=x2-x1,dz=z2-z1,len=Math.hypot(dx,dz);let o=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,len),white);o.position.set((x1+x2)/2,.15,(z1+z2)/2);o.rotation.y=Math.atan2(dx,dz);scene.add(o)}
+line(-17,-26,17,-26);line(17,-26,17,26);line(17,26,-17,26);line(-17,26,-17,-26);line(0,-26,0,26);
+let circle=new THREE.Mesh(new THREE.RingGeometry(5.8,5.95,64),white);circle.rotation.x=-Math.PI/2;circle.position.y=.16;scene.add(circle);
+for(const z of [-26,26]){box(9,.1,.15,white,0,.18,z);box(.15,3,.15,white,-4.5,1.5,z);box(.15,3,.15,white,4.5,1.5,z);box(9,.15,.15,white,0,3,z);box(10,.1,.15,white,0,.2,z)}
+// stands and crowd dots
+for(let side of [-1,1]){box(38,5,5,mat(0x465363),0,2.4,side*31);for(let row=0;row<3;row++)for(let i=0;i<45;i++){let c=[0xe34c50,0xf1d66b,0xeeeeee,0x2879d0][(i+row)%4];let m=new THREE.Mesh(new THREE.BoxGeometry(.25,.35,.25),mat(c));m.position.set(-18+i*.82,4+row*.7,side*(29+row*.7));scene.add(m)}}
+const names={Algeria:['Mahrez','Amoura','Bennacer','Aït-Nouri','Bounedjah'],Argentina:['Messi','Álvarez','Di María','Enzo','Lautaro'],Portugal:['Ronaldo','Bruno','Bernardo','Leão','Dias'],France:['Mbappé','Dembélé','Griezmann','Tchouaméni','Saliba'],Brazil:['Vinícius','Rodrygo','Neymar','Paquetá','Endrick'],Barcelona:['Yamal','Lewandowski','Raphinha','Pedri','Gavi'],'Real Madrid':['Mbappé','Vinícius','Bellingham','Valverde','Rodrygo']};
+const short={Algeria:'ALG',Argentina:'ARG',Portugal:'POR',France:'FRA',Brazil:'BRA',Barcelona:'BAR','Real Madrid':'RMA'};
+let home=[],away=[],ball,active=0,score=[0,0],elapsed=0,limit=180,playing=false,paused=false,move={x:0,z:0},sprinting=false;
+function player(teamColor,name,x,z,keeper=false){let g=new THREE.Group();let shirt=mat(teamColor),shorts=mat(0x18283c);let torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.65,4,8),shirt);torso.position.y=1.35;torso.castShadow=true;g.add(torso);let head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),skin);head.position.y=2.25;g.add(head);for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.72,8),shorts);leg.position.set(s*.22,.58,0);g.add(leg)}g.position.set(x,0,z);g.userData={name,home:teamColor===0x1679e8};scene.add(g);return g}
+function setupTeams(){home.forEach(p=>scene.remove(p));away.forEach(p=>scene.remove(p));home=[];away=[];let hn=document.getElementById('home').value,an=document.getElementById('away').value;let n1=names[hn],n2=names[an];for(let i=0;i<5;i++){home.push(player(0x1679e8,n1[i],-9+(i%2)*3,-18+i*8));away.push(player(0xe4474c,n2[i],9-(i%2)*3,18-i*8))}home.push(player(0x1679e8,'GK',0,-23));away.push(player(0xe4474c,'GK',0,23));}
+function makeBall(){if(ball)scene.remove(ball);ball=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16),ballmat);ball.position.set(0,.48,0);ball.castShadow=true;scene.add(ball);ball.userData.v=new THREE.Vector3()}
+function nearest(){let p=home[active];return p}
+function kick(power,forward=true){let p=nearest(),dir=new THREE.Vector3(0,0,forward?-1:1);if(p.position.distanceTo(ball.position)<3.3){ball.userData.v.copy(dir.multiplyScalar(power));ball.userData.v.x+=(Math.random()-.5)*power*.25;ball.userData.v.y=power*.12}}
+function reset(){ball.position.set(0,.48,0);ball.userData.v.set(0,0,0);home.forEach((p,i)=>p.position.set(-9+(i%2)*3,0,-18+i*8));away.forEach((p,i)=>p.position.set(9-(i%2)*3,0,18-i*8))}
+function start(){score=[0,0];elapsed=0;limit=+document.getElementById('duration').value;document.getElementById('hs').textContent=0;document.getElementById('as').textContent=0;document.getElementById('hname').textContent=short[document.getElementById('home').value];document.getElementById('aname').textContent=short[document.getElementById('away').value];setupTeams();makeBall();document.getElementById('menu').style.display='none';document.getElementById('hud').style.display='block';document.getElementById('controls').style.display='flex';document.getElementById('pause').style.display='block';playing=true;paused=false}
+document.getElementById('start').onclick=start;
+document.getElementById('pause').onclick=()=>{paused=!paused;document.getElementById('pause').textContent=paused?'▶ متابعة':'Ⅱ إيقاف'};
+document.getElementById('pass').onclick=()=>kick(9);
+document.getElementById('shoot').onclick=()=>kick(19);
+document.getElementById('sprint').ontouchstart=()=>sprinting=true;document.getElementById('sprint').ontouchend=()=>sprinting=false;document.getElementById('sprint').onpointerdown=()=>sprinting=true;document.getElementById('sprint').onpointerup=()=>sprinting=false;
+document.getElementById('switch').onclick=()=>{active=(active+1)%5;};
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let dragging=false;
+function stickMove(e){let r=stick.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),d=Math.hypot(x,y),m=42;if(d>m){x*=m/d;y*=m/d}knob.style.left=(37+x)+'px';knob.style.top=(37+y)+'px';move.x=x/m;move.z=y/m}
+stick.addEventListener('pointerdown',e=>{dragging=true;stick.setPointerCapture(e.pointerId);stickMove(e)});stick.addEventListener('pointermove',e=>{if(dragging)stickMove(e)});function endStick(){dragging=false;move={x:0,z:0};knob.style.left='37px';knob.style.top='37px'}stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
+function update(dt){if(!playing||paused)return;elapsed+=dt;if(elapsed>=limit){playing=false;document.getElementById('hint').textContent='انتهت المباراة! النتيجة '+score[0]+' - '+score[1];return}
+let p=nearest(),speed=sprinting?13:8;p.position.x+=move.x*speed*dt;p.position.z+=move.z*speed*dt;p.position.x=THREE.MathUtils.clamp(p.position.x,-16,16);p.position.z=THREE.MathUtils.clamp(p.position.z,-24,24);
+if(p.position.distanceTo(ball.position)<1.7&&ball.userData.v.length()<2){ball.position.x=p.position.x;ball.position.z=p.position.z-0.9}
+away.forEach((a,i)=>{let target=ball.position.clone();let d=a.position.distanceTo(target);if(d>1.8){a.position.add(target.sub(a.position).normalize().multiplyScalar(Math.min(5*dt,d-1.5)))}else if(Math.random()<.008){ball.userData.v.z=-9}});
+ball.position.addScaledVector(ball.userData.v,dt);ball.userData.v.multiplyScalar(Math.pow(.985,dt*60));ball.userData.v.y=0;ball.position.y=.43;
+if(Math.abs(ball.position.x)>16){ball.position.x=Math.sign(ball.position.x)*16;ball.userData.v.x*=-.7}if(Math.abs(ball.position.z)>26){let side=ball.position.z>0?0:1;if(Math.abs(ball.position.x)<4.8){score[side]++;document.getElementById(side?'as':'hs').textContent=score[side];reset()}else{ball.position.z=Math.sign(ball.position.z)*25.8;ball.userData.v.z*=-.7}}
+let t=Math.floor(elapsed);document.getElementById('clock').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+}
+function frame(){requestAnimationFrame(frame);let dt=Math.min(clock.getDelta(),.04);update(dt);let p=nearest();camera.position.lerp(new THREE.Vector3(p.position.x+0,17,p.position.z-22),.055);camera.lookAt(p.position.x,0,p.position.z+1);renderer.render(scene,camera)}const clock=new THREE.Clock();camera.position.set(0,18,-35);camera.lookAt(0,0,0);frame();
+document.getElementById('home').addEventListener('change',()=>{});addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
